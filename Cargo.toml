@@ -1,6 +1,6 @@
 [package]
 name = "fyrox-dialog-free"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Dialog/conversation system for Fyrox game engine (free version)"
 license = "MIT"
