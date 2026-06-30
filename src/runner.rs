@@ -84,6 +84,35 @@ impl DialogRunner {
         self.step_until_interactive();
     }
 
+    /// Resets the runner to the entry node, discarding pending events.
+    /// Equivalent to a fresh [`Self::start`] call on the current graph.
+    pub fn reset(&mut self) {
+        self.events.clear();
+        self.current_node = NodeId::NONE;
+        self.active = false;
+        self.start();
+    }
+
+    /// Replaces the dialog graph and resets the runner against the new graph.
+    /// The blackboard is preserved.
+    pub fn set_graph(&mut self, graph: DialogGraph) {
+        self.graph = graph;
+        self.reset();
+    }
+
+    /// Jumps directly to `node_id`, skipping the usual traversal. Useful for
+    /// save/load resume or scripted skips. Validates the id against the graph
+    /// and walks any non-interactive nodes (Condition/Action) until landing on
+    /// an interactive state. Does nothing if `node_id` is out of range.
+    pub fn jump_to(&mut self, node_id: NodeId) {
+        if node_id.is_some() && self.graph.get(node_id).is_none() {
+            return;
+        }
+        self.current_node = node_id;
+        self.active = true;
+        self.step_until_interactive();
+    }
+
     /// Advances past the current Text node.
     pub fn advance(&mut self) {
         if !self.active {
@@ -406,6 +435,83 @@ mod tests {
 
         assert!(!runner.is_active());
         assert_eq!(runner.blackboard().get_bool("quest_started"), Some(true));
+    }
+
+    #[test]
+    fn test_reset_returns_to_entry() {
+        let mut graph = DialogGraph::default();
+        let end = graph.add_node(DialogNode::end());
+        let second = graph.add_node(DialogNode::text("NPC", "Two", end));
+        let first = graph.add_node(DialogNode::text("NPC", "One", second));
+        graph.entry_node = Some(first);
+
+        let mut runner = DialogRunner::new(graph, Blackboard::new());
+        runner.start();
+        runner.advance(); // now on `second`
+        match runner.current_state().unwrap() {
+            DialogState::Text { text, .. } => assert_eq!(text, "Two"),
+            _ => panic!("Expected Text"),
+        }
+
+        runner.reset();
+        match runner.current_state().unwrap() {
+            DialogState::Text { text, .. } => assert_eq!(text, "One"),
+            _ => panic!("Expected Text"),
+        }
+        // Reset should also flush pending events and re-emit Started.
+        let events = runner.drain_events();
+        assert!(matches!(events.first(), Some(DialogEvent::Started)));
+    }
+
+    #[test]
+    fn test_set_graph_swaps_and_resets() {
+        let mut g1 = DialogGraph::default();
+        let e1 = g1.add_node(DialogNode::end());
+        let t1 = g1.add_node(DialogNode::text("A", "first graph", e1));
+        g1.entry_node = Some(t1);
+
+        let mut runner = DialogRunner::new(g1, Blackboard::new());
+        runner.start();
+
+        let mut g2 = DialogGraph::default();
+        let e2 = g2.add_node(DialogNode::end());
+        let t2 = g2.add_node(DialogNode::text("B", "second graph", e2));
+        g2.entry_node = Some(t2);
+
+        runner.set_graph(g2);
+        match runner.current_state().unwrap() {
+            DialogState::Text { speaker, text, .. } => {
+                assert_eq!(speaker, "B");
+                assert_eq!(text, "second graph");
+            }
+            _ => panic!("Expected Text"),
+        }
+    }
+
+    #[test]
+    fn test_jump_to_node() {
+        let mut graph = DialogGraph::default();
+        let end = graph.add_node(DialogNode::end());
+        let middle = graph.add_node(DialogNode::text("NPC", "middle", end));
+        let first = graph.add_node(DialogNode::text("NPC", "first", middle));
+        graph.entry_node = Some(first);
+
+        let mut runner = DialogRunner::new(graph, Blackboard::new());
+        runner.start();
+
+        runner.jump_to(middle);
+        match runner.current_state().unwrap() {
+            DialogState::Text { text, .. } => assert_eq!(text, "middle"),
+            _ => panic!("Expected Text"),
+        }
+
+        // Jumping to NONE ends the dialog cleanly.
+        runner.jump_to(NodeId::NONE);
+        assert!(!runner.is_active());
+
+        // Out-of-range id is a no-op (stays inactive).
+        runner.jump_to(NodeId(9999));
+        assert!(!runner.is_active());
     }
 
     #[test]
