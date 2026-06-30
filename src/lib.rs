@@ -10,11 +10,13 @@ pub mod action;
 pub mod event;
 pub mod graph;
 pub mod runner;
+pub mod validate;
 
 pub use action::DialogAction;
 pub use event::DialogEvent;
 pub use graph::{DialogChoice, DialogGraph, DialogNode, DialogNodeKind, NodeId};
 pub use runner::{DialogRunner, DialogState};
+pub use validate::DialogValidationError;
 
 // Re-export AI types that users will need.
 pub use fyrox_ai_free::{Blackboard, BlackboardValue, Condition, ConditionNode};
