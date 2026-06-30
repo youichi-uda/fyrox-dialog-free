@@ -2,8 +2,10 @@ use fyrox_dialog_free::*;
 
 fn main() {
     // Build a simple merchant dialog
-    let mut graph = DialogGraph::default();
-    graph.name = "merchant_greeting".into();
+    let mut graph = DialogGraph {
+        name: "merchant_greeting".into(),
+        ..Default::default()
+    };
 
     // Create nodes bottom-up (end nodes first)
     let end = graph.add_node(DialogNode::new(DialogNodeKind::End));
