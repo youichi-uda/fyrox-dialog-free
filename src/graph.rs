@@ -89,6 +89,45 @@ impl DialogNode {
             comment: String::new(),
         }
     }
+
+    /// Shortcut for a `Text` node with default portrait and no auto-advance.
+    pub fn text(speaker: impl Into<String>, text: impl Into<String>, next: NodeId) -> Self {
+        Self::new(DialogNodeKind::Text {
+            speaker: speaker.into(),
+            text: text.into(),
+            portrait: String::new(),
+            auto_advance: false,
+            auto_advance_delay: 0.0,
+            next,
+        })
+    }
+
+    /// Shortcut for a `Choice` node with the given prompt and choices.
+    pub fn choice(prompt: impl Into<String>, choices: Vec<DialogChoice>) -> Self {
+        Self::new(DialogNodeKind::Choice {
+            prompt: prompt.into(),
+            choices,
+        })
+    }
+
+    /// Shortcut for a `Condition` node branching on the given condition.
+    pub fn condition(condition: ConditionNode, if_true: NodeId, if_false: NodeId) -> Self {
+        Self::new(DialogNodeKind::Condition {
+            condition,
+            if_true,
+            if_false,
+        })
+    }
+
+    /// Shortcut for an `Action` node that runs `action` then continues to `next`.
+    pub fn action(action: DialogAction, next: NodeId) -> Self {
+        Self::new(DialogNodeKind::Action { action, next })
+    }
+
+    /// Shortcut for an `End` node terminating the dialog.
+    pub fn end() -> Self {
+        Self::new(DialogNodeKind::End)
+    }
 }
 
 impl Default for DialogNode {
@@ -185,7 +224,84 @@ impl DialogChoice {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fyrox_ai_free::Condition;
+    use fyrox_ai_free::{BlackboardValue, Condition};
+
+    #[test]
+    fn test_dialog_node_text_shortcut() {
+        let n = DialogNode::text("NPC", "Hello!", NodeId(7));
+        match n.kind {
+            DialogNodeKind::Text {
+                speaker,
+                text,
+                portrait,
+                auto_advance,
+                auto_advance_delay,
+                next,
+            } => {
+                assert_eq!(speaker, "NPC");
+                assert_eq!(text, "Hello!");
+                assert_eq!(portrait, "");
+                assert!(!auto_advance);
+                assert_eq!(auto_advance_delay, 0.0);
+                assert_eq!(next, NodeId(7));
+            }
+            _ => panic!("expected Text"),
+        }
+    }
+
+    #[test]
+    fn test_dialog_node_choice_shortcut() {
+        let n = DialogNode::choice(
+            "Pick one",
+            vec![
+                DialogChoice::new("A", NodeId(1)),
+                DialogChoice::new("B", NodeId(2)),
+            ],
+        );
+        match n.kind {
+            DialogNodeKind::Choice { prompt, choices } => {
+                assert_eq!(prompt, "Pick one");
+                assert_eq!(choices.len(), 2);
+                assert_eq!(choices[0].text, "A");
+                assert_eq!(choices[1].next, NodeId(2));
+            }
+            _ => panic!("expected Choice"),
+        }
+    }
+
+    #[test]
+    fn test_dialog_node_condition_shortcut() {
+        let cond = ConditionNode::Leaf(Condition::is_true("flag"));
+        let n = DialogNode::condition(cond, NodeId(3), NodeId(4));
+        match n.kind {
+            DialogNodeKind::Condition {
+                if_true, if_false, ..
+            } => {
+                assert_eq!(if_true, NodeId(3));
+                assert_eq!(if_false, NodeId(4));
+            }
+            _ => panic!("expected Condition"),
+        }
+    }
+
+    #[test]
+    fn test_dialog_node_action_shortcut() {
+        let action = DialogAction::SetVariable {
+            key: "k".into(),
+            value: BlackboardValue::Bool(true),
+        };
+        let n = DialogNode::action(action, NodeId(5));
+        match n.kind {
+            DialogNodeKind::Action { next, .. } => assert_eq!(next, NodeId(5)),
+            _ => panic!("expected Action"),
+        }
+    }
+
+    #[test]
+    fn test_dialog_node_end_shortcut() {
+        let n = DialogNode::end();
+        assert!(matches!(n.kind, DialogNodeKind::End));
+    }
 
     #[test]
     fn test_dialog_choice_new_and_with_condition() {

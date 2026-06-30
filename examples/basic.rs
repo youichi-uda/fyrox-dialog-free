@@ -8,64 +8,30 @@ fn main() {
     };
 
     // Create nodes bottom-up (end nodes first)
-    let end = graph.add_node(DialogNode::new(DialogNodeKind::End));
+    let end = graph.add_node(DialogNode::end());
 
-    let buy_response = graph.add_node(DialogNode::new(DialogNodeKind::Text {
-        speaker: "Merchant".into(),
-        text: "Here are my wares! Take a look.".into(),
-        portrait: String::new(),
-        auto_advance: false,
-        auto_advance_delay: 0.0,
-        next: end,
-    }));
+    let buy_response =
+        graph.add_node(DialogNode::text("Merchant", "Here are my wares! Take a look.", end));
 
-    let sell_response = graph.add_node(DialogNode::new(DialogNodeKind::Text {
-        speaker: "Merchant".into(),
-        text: "Let me see what you've got...".into(),
-        portrait: String::new(),
-        auto_advance: false,
-        auto_advance_delay: 0.0,
-        next: end,
-    }));
+    let sell_response =
+        graph.add_node(DialogNode::text("Merchant", "Let me see what you've got...", end));
 
-    let goodbye = graph.add_node(DialogNode::new(DialogNodeKind::Text {
-        speaker: "Merchant".into(),
-        text: "Come again!".into(),
-        portrait: String::new(),
-        auto_advance: false,
-        auto_advance_delay: 0.0,
-        next: end,
-    }));
+    let goodbye = graph.add_node(DialogNode::text("Merchant", "Come again!", end));
 
-    let choices = graph.add_node(DialogNode::new(DialogNodeKind::Choice {
-        prompt: String::new(),
-        choices: vec![
-            DialogChoice {
-                text: "I'd like to buy something.".into(),
-                condition: None,
-                next: buy_response,
-            },
-            DialogChoice {
-                text: "I have items to sell.".into(),
-                condition: None,
-                next: sell_response,
-            },
-            DialogChoice {
-                text: "Never mind, goodbye.".into(),
-                condition: None,
-                next: goodbye,
-            },
+    let choices = graph.add_node(DialogNode::choice(
+        "",
+        vec![
+            DialogChoice::new("I'd like to buy something.", buy_response),
+            DialogChoice::new("I have items to sell.", sell_response),
+            DialogChoice::new("Never mind, goodbye.", goodbye),
         ],
-    }));
+    ));
 
-    let greeting = graph.add_node(DialogNode::new(DialogNodeKind::Text {
-        speaker: "Merchant".into(),
-        text: "Welcome to my shop, traveler! What can I do for you?".into(),
-        portrait: String::new(),
-        auto_advance: false,
-        auto_advance_delay: 0.0,
-        next: choices,
-    }));
+    let greeting = graph.add_node(DialogNode::text(
+        "Merchant",
+        "Welcome to my shop, traveler! What can I do for you?",
+        choices,
+    ));
 
     graph.entry_node = Some(greeting);
 
