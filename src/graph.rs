@@ -164,3 +164,38 @@ pub struct DialogChoice {
     /// Node to go to when selected.
     pub next: NodeId,
 }
+
+impl DialogChoice {
+    /// Creates an unconditional choice with the given display text and target node.
+    pub fn new(text: impl Into<String>, next: NodeId) -> Self {
+        Self {
+            text: text.into(),
+            condition: None,
+            next,
+        }
+    }
+
+    /// Builder: attaches a visibility condition to this choice.
+    pub fn with_condition(mut self, cond: ConditionNode) -> Self {
+        self.condition = Some(cond);
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fyrox_ai_free::Condition;
+
+    #[test]
+    fn test_dialog_choice_new_and_with_condition() {
+        let c = DialogChoice::new("Sure", NodeId(9));
+        assert_eq!(c.text, "Sure");
+        assert_eq!(c.next, NodeId(9));
+        assert!(c.condition.is_none());
+
+        let c2 = DialogChoice::new("Maybe", NodeId(10))
+            .with_condition(ConditionNode::Leaf(Condition::is_true("ok")));
+        assert!(c2.condition.is_some());
+    }
+}
