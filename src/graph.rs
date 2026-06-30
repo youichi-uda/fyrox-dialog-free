@@ -1,5 +1,5 @@
 use crate::action::DialogAction;
-use fyrox_ai_free::{ConditionNode};
+use fyrox_ai_free::ConditionNode;
 use serde::{Deserialize, Serialize};
 
 /// A dialog graph resource. Contains a collection of dialog nodes forming a directed graph
@@ -98,7 +98,7 @@ impl Default for DialogNode {
 }
 
 /// The logical content of a dialog node.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub enum DialogNodeKind {
     /// NPC/character speaks a line of text.
     Text {
@@ -147,13 +147,8 @@ pub enum DialogNodeKind {
     },
 
     /// Terminates the dialog.
+    #[default]
     End,
-}
-
-impl Default for DialogNodeKind {
-    fn default() -> Self {
-        Self::End
-    }
 }
 
 /// A single choice option within a Choice node.

@@ -151,7 +151,7 @@ impl DialogRunner {
                     .filter(|(_, c)| {
                         c.condition
                             .as_ref()
-                            .map_or(true, |cond| cond.evaluate(&self.blackboard))
+                            .is_none_or(|cond| cond.evaluate(&self.blackboard))
                     })
                     .map(|(i, c)| (i, c.text.clone()))
                     .collect();
@@ -227,7 +227,7 @@ impl DialogRunner {
                         .filter(|(_, c)| {
                             c.condition
                                 .as_ref()
-                                .map_or(true, |cond| cond.evaluate(&self.blackboard))
+                                .is_none_or(|cond| cond.evaluate(&self.blackboard))
                         })
                         .map(|(i, c)| (i, c.text.clone()))
                         .collect();

@@ -108,7 +108,7 @@ runner.start();
 | .dialog Resource Hot-Reload | :x: | :white_check_mark: |
 | Priority Support | :x: | :white_check_mark: |
 
-**[Get the Pro version on Gumroad](https://gumroad.com/)** <!-- TODO: Replace with actual link -->
+**[Get the Pro version on itch.io](https://y1uda.itch.io/fyrox-dialog-pro)**
 
 ## License
 
